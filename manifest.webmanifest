@@ -1,6 +1,6 @@
 {
-  "name": "Embroidery Viewer",
-  "short_name": "Embroidery Viewer",
+  "name": "Stitch Peek - Embroidery File Viewer & Converter",
+  "short_name": "Stitch Peek",
   "description": "Open, preview and convert machine embroidery files: PES, DST, JEF, EXP, VP3, HUS, XXX and more. Files stay on your computer.",
   "lang": "en",
   "dir": "ltr",
