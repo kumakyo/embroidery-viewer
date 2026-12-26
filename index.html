@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Embroidery Viewer</title>
+    <meta
+      name="description"
+      content="Open, preview and convert machine embroidery files: PES, DST, JEF, EXP, VP3, HUS, XXX and more. Files stay on your computer."
+    />
+    <meta name="theme-color" content="#14532d" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon-192.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <header class="toolbar">
+        <div class="brand">
+          <img src="icons/icon-192.png" alt="" width="26" height="26" />
+          <span>Embroidery Viewer</span>
+        </div>
+        <button id="btn-open" class="btn primary" title="Open files (Ctrl+O)">Open…</button>
+        <button id="btn-folder" class="btn" title="Show every design in a folder">Open folder…</button>
+        <span class="sep"></span>
+        <div class="menu-wrap">
+          <button id="btn-save" class="btn needs-design" data-menu="menu-save" disabled title="Convert to another format (Ctrl+S)">
+            Save as… <span class="caret">▾</span>
+          </button>
+          <div id="menu-save" class="menu" hidden></div>
+        </div>
+        <div class="menu-wrap">
+          <button id="btn-export" class="btn needs-design" data-menu="menu-export" disabled>
+            Export image <span class="caret">▾</span>
+          </button>
+          <div id="menu-export" class="menu" hidden>
+            <button data-export="png"><b>PNG</b><span>Picture with fabric color</span></button>
+            <button data-export="png-clear"><b>PNG</b><span>Transparent background</span></button>
+            <button data-export="svg"><b>SVG</b><span>Vector drawing</span></button>
+          </div>
+        </div>
+        <button id="btn-print" class="btn needs-design" disabled title="Print at actual size with the thread list (Ctrl+P)">Print…</button>
+        <button id="btn-batch" class="btn" hidden title="Convert every file in the list">Convert all…</button>
+        <span class="grow"></span>
+        <button id="btn-upgrade" class="btn accent" hidden>Upgrade to Pro</button>
+        <span id="pro-badge" class="badge" hidden>Pro</span>
+        <button id="btn-about" class="btn round" aria-label="About" title="About">?</button>
+      </header>
+
+      <main class="workspace">
+        <aside id="files" class="files" hidden>
+          <div class="panel-title"><span id="files-count"></span></div>
+          <ul id="file-list"></ul>
+        </aside>
+
+        <section class="stage">
+          <div class="canvas-wrap" id="canvas-wrap">
+            <canvas id="canvas"></canvas>
+
+            <div id="empty" class="empty">
+              <div class="empty-card">
+                <img src="icons/icon-192.png" alt="" width="72" height="72" />
+                <h1>Open an embroidery design</h1>
+                <p>Drop files here, or choose them from your computer.</p>
+                <div class="empty-actions">
+                  <button id="btn-open-2" class="btn primary big">Open files…</button>
+                  <button id="btn-sample" class="btn big">Try a sample</button>
+                </div>
+                <p class="formats" id="formats-line">PES · DST · JEF · EXP · VP3 · HUS · XXX · SEW · PEC · and more</p>
+                <p class="private">Your files are opened on this computer only. Nothing is uploaded.</p>
+              </div>
+            </div>
+
+            <div id="drop-hint" class="drop-hint" hidden><div>Drop to open</div></div>
+            <div id="busy" class="busy" hidden><div class="spinner"></div><span id="busy-text"></span></div>
+
+            <div id="view-controls" class="view-controls" hidden>
+              <button id="btn-zoom-out" class="vbtn" title="Zoom out (−)" aria-label="Zoom out">−</button>
+              <span id="zoom-label" class="zoom-label">100%</span>
+              <button id="btn-zoom-in" class="vbtn" title="Zoom in (+)" aria-label="Zoom in">+</button>
+              <button id="btn-fit" class="vbtn wide" title="Fit to window (0)">Fit</button>
+              <span class="vsep"></span>
+              <label class="vcheck" title="10 mm squares"><input type="checkbox" id="opt-grid" checked /> Grid</label>
+              <label class="vcheck" title="Show thread travel between stitched areas"><input type="checkbox" id="opt-jumps" /> Jumps</label>
+              <label class="vcolor" title="Fabric color">Fabric <input type="color" id="opt-fabric" value="#ffffff" /></label>
+            </div>
+          </div>
+
+          <footer id="playbar" class="playbar" hidden>
+            <button id="btn-play" class="vbtn play" title="Play stitch-out (Space)" aria-label="Play"></button>
+            <input type="range" id="sim" min="0" max="1" value="1" step="1" aria-label="Stitch position" />
+            <span id="sim-label" class="sim-label"></span>
+            <select id="sim-speed" title="Playback speed" aria-label="Playback speed">
+              <option value="0.4">Slow</option>
+              <option value="1" selected>Normal</option>
+              <option value="3">Fast</option>
+            </select>
+          </footer>
+        </section>
+
+        <aside id="info" class="info" hidden></aside>
+      </main>
+    </div>
+
+    <dialog id="dlg-upgrade" class="dialog">
+      <form method="dialog">
+        <h2>Unlock Pro</h2>
+        <p id="upgrade-reason" class="reason" hidden></p>
+        <ul class="benefits">
+          <li><b>Convert</b> designs to PES, DST, JEF, EXP, VP3, XXX, U01, TBF and PEC</li>
+          <li><b>Convert a whole folder</b> in one go</li>
+          <li><b>Export</b> PNG pictures and SVG drawings</li>
+          <li><b>Print</b> at actual size with the thread list</li>
+        </ul>
+        <p class="once">One-time purchase. No subscription.</p>
+        <p id="upgrade-status" class="status"></p>
+        <div class="dialog-actions">
+          <button value="cancel" class="btn">Not now</button>
+          <button id="btn-buy" type="button" class="btn accent">Buy Pro</button>
+          <a id="link-store" class="btn accent" target="_blank" rel="noopener" hidden>Get it in the Microsoft Store</a>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="dlg-batch" class="dialog">
+      <form method="dialog">
+        <h2>Convert all files</h2>
+        <p id="batch-summary"></p>
+        <label class="field">Convert to <select id="batch-format"></select></label>
+        <p class="hint">Converted files are saved to a folder you choose. Existing files are never overwritten.</p>
+        <p id="batch-progress" class="status"></p>
+        <ul id="batch-failed" class="failed"></ul>
+        <div class="dialog-actions">
+          <button id="btn-batch-close" value="cancel" class="btn">Close</button>
+          <button id="btn-batch-run" type="button" class="btn primary">Choose folder and convert</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="dlg-about" class="dialog">
+      <form method="dialog">
+        <h2 id="about-title"></h2>
+        <p>Opens, previews and converts machine embroidery designs.</p>
+        <p>Your files are opened on this computer only. Nothing is uploaded, and the app works offline.</p>
+        <h3>Formats it can open</h3>
+        <p id="about-read" class="format-list"></p>
+        <h3>Formats it can save</h3>
+        <p id="about-write" class="format-list"></p>
+        <p class="links"><a href="privacy.html" target="_blank">Privacy</a> · <a href="licenses.html" target="_blank">Open-source licenses</a></p>
+        <div class="dialog-actions"><button value="cancel" class="btn primary">Close</button></div>
+      </form>
+    </dialog>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+    <section id="print-sheet" class="print-sheet"></section>
+    <input type="file" id="file-input" multiple hidden />
+  </body>
+</html>

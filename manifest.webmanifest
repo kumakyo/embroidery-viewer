@@ -1,0 +1,32 @@
+{
+  "name": "Embroidery Viewer",
+  "short_name": "Embroidery Viewer",
+  "description": "Open, preview and convert machine embroidery files: PES, DST, JEF, EXP, VP3, HUS, XXX and more. Files stay on your computer.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f5f2",
+  "theme_color": "#14532d",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "application/x-embroidery": [
+          ".pes", ".pec", ".dst", ".jef", ".jpx", ".exp", ".vp3", ".hus", ".shv", ".xxx", ".sew",
+          ".u01", ".tbf", ".dsb", ".dsz", ".emd", ".ksm", ".pcs", ".pcm", ".pcq", ".phb", ".phc",
+          ".zhs", ".10o", ".inb"
+        ]
+      }
+    }
+  ],
+  "launch_handler": { "client_mode": "focus-existing" }
+}
