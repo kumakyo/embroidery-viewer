@@ -30,24 +30,24 @@ export const license = {
   storeAvailable: false, // Store 版として動いていて購入できる
   price: "", // 表示用の価格 (例: $7.99)
   reason: "", // Store につながらなかった理由。問い合わせへの対応用に画面へ出す
-  diag: {}, // 起動時に Store から返ってきた内容の記録
+  diag: {}, // Store から返ってきた内容の記録 (原因調べ用)
   _service: null,
 
+  // 起動時に呼ぶ。Store につながらなかった場合は、あとでもう一度呼んでよい
   async init() {
     // 開発中の確認用。この PC で動かしているときだけ ?pro=1 で Pro として扱う
     if (isLocal && new URLSearchParams(location.search).get("pro") === "1") {
       this.pro = true;
       return;
     }
-    this.diag = {};
     if (typeof window.getDigitalGoodsService !== "function") {
-      this.reason = "no-api"; // ブラウザで開いている場合など
+      this.reason = "no-api"; // Edge 以外のブラウザで開いている場合など
       return;
     }
     try {
       this._service = await window.getDigitalGoodsService(BILLING);
     } catch (e) {
-      this.reason = `${e.name}: ${e.message}`;
+      this.reason = `${e.name}: ${e.message}`; // ブラウザで開いている場合は「unsupported context」
       return;
     }
     if (!this._service) {
@@ -57,14 +57,7 @@ export const license = {
     this.reason = "";
     this.storeAvailable = true;
     this.pro = read(KEY_PRO) === "1"; // Store に問い合わせできないとき (オフラインなど) は前回の結果を使う
-    try {
-      const purchases = await this._service.listPurchases();
-      this.diag.purchases = purchases.map((p) => p.itemId);
-      this.pro = purchases.some((p) => p.itemId === PRO_SKU);
-      write(KEY_PRO, this.pro ? "1" : "");
-    } catch (e) {
-      this.diag.purchases = `${e.name}: ${e.message}`; // 前回の結果のまま
-    }
+    await this.refresh();
     try {
       const [item] = await this._service.getDetails([PRO_SKU]);
       this.diag.details = item ? `${item.itemId} ${item.price.value} ${item.price.currency}` : "none";
@@ -76,6 +69,19 @@ export const license = {
       }
     } catch (e) {
       this.diag.details = `${e.name}: ${e.message}`; // 価格を出せないだけ
+    }
+  },
+
+  // 購入済みかどうかを Store に確かめ直す
+  async refresh() {
+    if (!this._service) return;
+    try {
+      const purchases = await this._service.listPurchases();
+      this.diag.purchases = purchases.map((p) => p.itemId);
+      this.pro = purchases.some((p) => p.itemId === PRO_SKU);
+      write(KEY_PRO, this.pro ? "1" : "");
+    } catch (e) {
+      this.diag.purchases = `${e.name}: ${e.message}`; // 前回の結果のまま
     }
   },
 
@@ -93,10 +99,15 @@ export const license = {
     try {
       response = await request.show();
     } catch (e) {
+      this.diag.buy = `${e.name}: ${e.message}`;
+      // 購入画面が途中で閉じても、購入自体は済んでいることがあるので確かめ直す
+      await this.refresh();
+      if (this.pro) return true;
       if (e.name === "AbortError") return false;
       throw e;
     }
     await response.complete("success");
+    this.diag.buy = "ok";
     this.pro = true;
     write(KEY_PRO, "1");
     return true;

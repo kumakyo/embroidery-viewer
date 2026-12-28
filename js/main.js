@@ -392,20 +392,43 @@ function updateProUi() {
   $("pro-badge").hidden = !license.pro;
 }
 
-function showUpgrade(reason = "") {
-  $("upgrade-reason").textContent = reason;
-  $("upgrade-reason").hidden = !reason;
+// アプリとして入れて使っているか (ブラウザのタブで開いているのではなく)
+const installed = ["standalone", "window-controls-overlay", "minimal-ui"].some((m) => matchMedia(`(display-mode: ${m})`).matches);
+
+function renderUpgrade() {
   const left = license.freeLeft();
   $("btn-buy").hidden = !license.storeAvailable;
+  $("btn-buy").disabled = false;
   $("btn-buy").textContent = license.price ? `Buy Pro — ${license.price}` : "Buy Pro";
-  $("link-store").hidden = license.storeAvailable || !STORE_URL;
+  $("link-store").hidden = license.storeAvailable || installed || !STORE_URL;
   if (STORE_URL) $("link-store").href = STORE_URL;
   $("upgrade-status").textContent = license.storeAvailable
     ? left
       ? `You have ${plural(left, "free export")} left.`
       : ""
-    : "Pro is available in the Microsoft Store version of this app.";
+    : installed
+      ? `Couldn't connect to the Microsoft Store. Close the app, open it again and try once more. (${license.reason})`
+      : "Pro is available in the Microsoft Store version of this app.";
+}
+
+async function showUpgrade(reason = "") {
+  $("upgrade-reason").textContent = reason;
+  $("upgrade-reason").hidden = !reason;
+  renderUpgrade();
   $("dlg-upgrade").showModal();
+  // 起動直後は Store につながらないことがあるので、つながっていなければここでもう一度試す
+  if (!license.storeAvailable && installed) {
+    $("upgrade-status").textContent = "Connecting to the Microsoft Store…";
+    await license.init();
+    updateProUi();
+    dgUpdate();
+    if (license.pro) {
+      $("dlg-upgrade").close();
+      toast("Pro is unlocked.", "ok");
+    } else {
+      renderUpgrade();
+    }
+  }
 }
 
 // 書き出しの前に呼ぶ。続けてよければ true
@@ -626,14 +649,20 @@ function bind() {
   $("btn-upgrade").onclick = () => showUpgrade();
   $("btn-about").onclick = () => $("dlg-about").showModal();
   $("btn-buy").onclick = async () => {
+    $("btn-buy").disabled = true;
     try {
       if (await license.buy()) {
         $("dlg-upgrade").close();
         updateProUi();
         toast("Thank you! Pro is unlocked.", "ok");
+      } else {
+        $("upgrade-status").textContent = "The purchase wasn't completed. You have not been charged.";
       }
-    } catch {
-      toast("The purchase couldn't be completed. Please try again.", "error");
+    } catch (e) {
+      $("upgrade-status").textContent = `The purchase couldn't be completed. Please try again. (${e.name})`;
+    } finally {
+      $("btn-buy").disabled = false;
+      dgUpdate();
     }
   };
 
@@ -748,24 +777,23 @@ function bind() {
 // ---- 起動 --------------------------------------------------------------------
 bind();
 $("about-title").textContent = `${APP_NAME} ${APP_VERSION}`;
-// 一時的な診断 (2026-12-28)。Store から入れたアプリで購入できない原因を調べるため、
-// 窓の題名と画面の左下に Store の応答を出す。原因が分かったら消す
-const dgMode = ["standalone", "window-controls-overlay", "minimal-ui", "browser"].find((m) => matchMedia(`(display-mode: ${m})`).matches);
-const dgHead = `DG3 mode=${dgMode} edge=${/Edg\/([\d.]+)/.exec(navigator.userAgent)?.[1] || "?"} api=${"getDigitalGoodsService" in window}`;
-const dgBox = document.createElement("div");
-dgBox.style.cssText = "position:fixed;left:6px;bottom:4px;z-index:9;font:11px Consolas,monospace;color:#555;pointer-events:none;max-width:95vw";
-document.body.append(dgBox);
-const dgShow = (text) => {
-  document.title = `${dgHead} ${text}`;
-  dgBox.textContent = `${dgHead} ${text}`;
-};
-dgShow("init=running");
-const dgTimer = setTimeout(() => dgShow("init=no-answer-10s"), 10000);
 license.init().finally(() => {
-  clearTimeout(dgTimer);
   updateProUi();
-  dgShow(`init=done store=${license.storeAvailable} pro=${license.pro} reason=[${license.reason}] diag=${JSON.stringify(license.diag)}`);
+  dgUpdate();
 });
+
+// 一時的な診断 (2026-12-28)。Store から入れたアプリで購入の流れを確かめている間だけ、
+// 画面の左下に Store の応答を小さく出す。一般公開の前に、この関数と呼び出しを消す
+function dgUpdate() {
+  if (!installed) return;
+  let box = $("dg-box");
+  if (!box) {
+    box = el("div", { id: "dg-box" });
+    box.style.cssText = "position:fixed;left:6px;bottom:4px;z-index:9;font:11px Consolas,monospace;color:#555;pointer-events:none;max-width:95vw";
+    document.body.append(box);
+  }
+  box.textContent = `DG4 store=${license.storeAvailable} pro=${license.pro} reason=[${license.reason}] ${JSON.stringify(license.diag)}`;
+}
 
 // エクスプローラーでファイルをダブルクリックして起動された場合
 if ("launchQueue" in window) {
