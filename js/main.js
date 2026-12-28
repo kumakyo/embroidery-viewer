@@ -749,17 +749,22 @@ function bind() {
 bind();
 $("about-title").textContent = `${APP_NAME} ${APP_VERSION}`;
 // 一時的な診断 (2026-12-28)。Store から入れたアプリで購入できない原因を調べるため、
-// 窓の題名に Store の応答を出す。原因が分かったら消す
+// 窓の題名と画面の左下に Store の応答を出す。原因が分かったら消す
 const dgMode = ["standalone", "window-controls-overlay", "minimal-ui", "browser"].find((m) => matchMedia(`(display-mode: ${m})`).matches);
-const dgHead = `DG2 mode=${dgMode} edge=${/Edg\/([\d.]+)/.exec(navigator.userAgent)?.[1] || "?"} api=${"getDigitalGoodsService" in window}`;
-document.title = `${dgHead} init=running`;
-const dgTimer = setTimeout(() => {
-  document.title = `${dgHead} init=no-answer-10s`;
-}, 10000);
+const dgHead = `DG3 mode=${dgMode} edge=${/Edg\/([\d.]+)/.exec(navigator.userAgent)?.[1] || "?"} api=${"getDigitalGoodsService" in window}`;
+const dgBox = document.createElement("div");
+dgBox.style.cssText = "position:fixed;left:6px;bottom:4px;z-index:9;font:11px Consolas,monospace;color:#555;pointer-events:none;max-width:95vw";
+document.body.append(dgBox);
+const dgShow = (text) => {
+  document.title = `${dgHead} ${text}`;
+  dgBox.textContent = `${dgHead} ${text}`;
+};
+dgShow("init=running");
+const dgTimer = setTimeout(() => dgShow("init=no-answer-10s"), 10000);
 license.init().finally(() => {
   clearTimeout(dgTimer);
   updateProUi();
-  document.title = `${dgHead} init=done store=${license.storeAvailable} pro=${license.pro} reason=[${license.reason}] diag=${JSON.stringify(license.diag)}`;
+  dgShow(`init=done store=${license.storeAvailable} pro=${license.pro} reason=[${license.reason}] diag=${JSON.stringify(license.diag)}`);
 });
 
 // エクスプローラーでファイルをダブルクリックして起動された場合
