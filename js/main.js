@@ -421,7 +421,6 @@ async function showUpgrade(reason = "") {
     $("upgrade-status").textContent = "Connecting to the Microsoft Store…";
     await license.init();
     updateProUi();
-    dgUpdate();
     if (license.pro) {
       $("dlg-upgrade").close();
       toast("Pro is unlocked.", "ok");
@@ -662,7 +661,6 @@ function bind() {
       $("upgrade-status").textContent = `The purchase couldn't be completed. Please try again. (${e.name})`;
     } finally {
       $("btn-buy").disabled = false;
-      dgUpdate();
     }
   };
 
@@ -777,23 +775,7 @@ function bind() {
 // ---- 起動 --------------------------------------------------------------------
 bind();
 $("about-title").textContent = `${APP_NAME} ${APP_VERSION}`;
-license.init().finally(() => {
-  updateProUi();
-  dgUpdate();
-});
-
-// 一時的な診断 (2026-12-28)。Store から入れたアプリで購入の流れを確かめている間だけ、
-// 画面の左下に Store の応答を小さく出す。一般公開の前に、この関数と呼び出しを消す
-function dgUpdate() {
-  if (!installed) return;
-  let box = $("dg-box");
-  if (!box) {
-    box = el("div", { id: "dg-box" });
-    box.style.cssText = "position:fixed;left:6px;bottom:4px;z-index:9;font:11px Consolas,monospace;color:#555;pointer-events:none;max-width:95vw";
-    document.body.append(box);
-  }
-  box.textContent = `DG4 store=${license.storeAvailable} pro=${license.pro} reason=[${license.reason}] ${JSON.stringify(license.diag)}`;
-}
+license.init().finally(updateProUi);
 
 // エクスプローラーでファイルをダブルクリックして起動された場合
 if ("launchQueue" in window) {
