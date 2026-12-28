@@ -68,7 +68,9 @@ async function networkFirst(request) {
   const key = request.mode === "navigate" ? new URL("./", self.registration.scope).href : request;
   try {
     const response = await Promise.race([
-      fetch(request),
+      // ブラウザの一時保存 (配信元の指定で 10 分) を使わず、毎回サーバーに新しい版がないか確かめる
+      // (画面そのものの要求は作り直せないので、URL から作る)
+      fetch(request.mode === "navigate" ? request.url : request, { cache: "no-cache" }),
       new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 3000)),
     ]);
     if (response.ok) cache.put(key, response.clone());

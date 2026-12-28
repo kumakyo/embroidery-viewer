@@ -29,6 +29,8 @@ export const license = {
   pro: false,
   storeAvailable: false, // Store 版として動いていて購入できる
   price: "", // 表示用の価格 (例: $7.99)
+  reason: "", // Store につながらなかった理由。問い合わせへの対応用に画面へ出す
+  diag: {}, // 起動時に Store から返ってきた内容の記録
   _service: null,
 
   async init() {
@@ -37,31 +39,43 @@ export const license = {
       this.pro = true;
       return;
     }
-    if (typeof window.getDigitalGoodsService !== "function") return;
+    this.diag = {};
+    if (typeof window.getDigitalGoodsService !== "function") {
+      this.reason = "no-api"; // ブラウザで開いている場合など
+      return;
+    }
     try {
       this._service = await window.getDigitalGoodsService(BILLING);
-    } catch {
-      return; // ブラウザで開いている場合など。購入はできない
+    } catch (e) {
+      this.reason = `${e.name}: ${e.message}`;
+      return;
     }
+    if (!this._service) {
+      this.reason = "null-service";
+      return;
+    }
+    this.reason = "";
     this.storeAvailable = true;
     this.pro = read(KEY_PRO) === "1"; // Store に問い合わせできないとき (オフラインなど) は前回の結果を使う
     try {
       const purchases = await this._service.listPurchases();
+      this.diag.purchases = purchases.map((p) => p.itemId);
       this.pro = purchases.some((p) => p.itemId === PRO_SKU);
       write(KEY_PRO, this.pro ? "1" : "");
-    } catch {
-      // 前回の結果のまま
+    } catch (e) {
+      this.diag.purchases = `${e.name}: ${e.message}`; // 前回の結果のまま
     }
     try {
       const [item] = await this._service.getDetails([PRO_SKU]);
+      this.diag.details = item ? `${item.itemId} ${item.price.value} ${item.price.currency}` : "none";
       if (item) {
         this.price = new Intl.NumberFormat(navigator.language, {
           style: "currency",
           currency: item.price.currency,
         }).format(item.price.value);
       }
-    } catch {
-      // 価格を出せないだけ
+    } catch (e) {
+      this.diag.details = `${e.name}: ${e.message}`; // 価格を出せないだけ
     }
   },
 

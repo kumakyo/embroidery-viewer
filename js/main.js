@@ -748,7 +748,15 @@ function bind() {
 // ---- 起動 --------------------------------------------------------------------
 bind();
 $("about-title").textContent = `${APP_NAME} ${APP_VERSION}`;
-license.init().finally(updateProUi);
+license.init().finally(() => {
+  updateProUi();
+  // 一時的な診断 (2026-12-28)。Store から入れたアプリで購入できない原因を調べるため、
+  // アプリとして開いているときだけ、窓の題名に Store の応答を出す。原因が分かったら消す
+  if (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: window-controls-overlay)").matches) {
+    const edge = /Edg\/([\d.]+)/.exec(navigator.userAgent)?.[1] || "?";
+    document.title = `DG edge=${edge} api=${"getDigitalGoodsService" in window} reason=[${license.reason}] diag=${JSON.stringify(license.diag)}`;
+  }
+});
 
 // エクスプローラーでファイルをダブルクリックして起動された場合
 if ("launchQueue" in window) {
