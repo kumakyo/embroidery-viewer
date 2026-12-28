@@ -748,14 +748,18 @@ function bind() {
 // ---- 起動 --------------------------------------------------------------------
 bind();
 $("about-title").textContent = `${APP_NAME} ${APP_VERSION}`;
+// 一時的な診断 (2026-12-28)。Store から入れたアプリで購入できない原因を調べるため、
+// 窓の題名に Store の応答を出す。原因が分かったら消す
+const dgMode = ["standalone", "window-controls-overlay", "minimal-ui", "browser"].find((m) => matchMedia(`(display-mode: ${m})`).matches);
+const dgHead = `DG2 mode=${dgMode} edge=${/Edg\/([\d.]+)/.exec(navigator.userAgent)?.[1] || "?"} api=${"getDigitalGoodsService" in window}`;
+document.title = `${dgHead} init=running`;
+const dgTimer = setTimeout(() => {
+  document.title = `${dgHead} init=no-answer-10s`;
+}, 10000);
 license.init().finally(() => {
+  clearTimeout(dgTimer);
   updateProUi();
-  // 一時的な診断 (2026-12-28)。Store から入れたアプリで購入できない原因を調べるため、
-  // アプリとして開いているときだけ、窓の題名に Store の応答を出す。原因が分かったら消す
-  if (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: window-controls-overlay)").matches) {
-    const edge = /Edg\/([\d.]+)/.exec(navigator.userAgent)?.[1] || "?";
-    document.title = `DG edge=${edge} api=${"getDigitalGoodsService" in window} reason=[${license.reason}] diag=${JSON.stringify(license.diag)}`;
-  }
+  document.title = `${dgHead} init=done store=${license.storeAvailable} pro=${license.pro} reason=[${license.reason}] diag=${JSON.stringify(license.diag)}`;
 });
 
 // エクスプローラーでファイルをダブルクリックして起動された場合
